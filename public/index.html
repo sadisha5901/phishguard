@@ -288,7 +288,7 @@
 
       document.getElementById('findingsList').innerHTML = (data.findings || []).map((f) => `
         <div class="finding ${esc(f.severity)}">
-          <strong>[${esc(f.severity.toUpperCase())] ${esc(f.title)}</strong>
+          <strong>[${esc(f.severity.toUpperCase())}] ${esc(f.title)}</strong>
           <span>${esc(f.detail)}</span>
         </div>
       `).join('');
