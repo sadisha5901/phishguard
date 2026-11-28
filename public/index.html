@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>PhishGuard — Phishing, Backdoor &amp; Scam Link Analyzer</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --surface: #0f172a;
+      --surface2: #162033;
+      --border: #1e293b;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --safe: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top, #0f172a 0%, var(--bg) 60%);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+    .container { max-width: 980px; margin: 0 auto; padding: 20px 16px 48px; }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 20px; color: #fff; text-decoration: none; }
+    .brand-badge { background: rgba(56,189,248,.15); color: var(--accent); border: 1px solid rgba(56,189,248,.35); padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+    .ad-slot {
+      margin: 14px 0;
+      min-height: 64px;
+      border: 1px dashed #334155;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #64748b;
+      font-size: 12px;
+      overflow: hidden;
+      padding: 8px;
+    }
+    .ad-slot.loaded { border-style: solid; border-color: #1e293b; background: transparent; padding: 0; }
+    .hero {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 28px 24px;
+      box-shadow: 0 20px 50px rgba(0,0,0,.45);
+    }
+    h1 { margin: 0 0 8px; font-size: 26px; color: #fff; }
+    .subtitle { margin: 0 0 18px; color: var(--muted); font-size: 14px; }
+    .scan-form { display: flex; gap: 10px; flex-wrap: wrap; }
+    .scan-form input {
+      flex: 1 1 280px;
+      padding: 14px 16px;
+      border-radius: 12px;
+      border: 1px solid #334155;
+      background: #070b14;
+      color: #fff;
+      font-size: 15px;
+      outline: none;
+    }
+    .scan-form input:focus { border-color: var(--accent); }
+    .scan-form button {
+      padding: 14px 24px;
+      border-radius: 12px;
+      border: 0;
+      background: linear-gradient(135deg, #0ea5e9, #2563eb);
+      color: #fff;
+      font-weight: 700;
+      font-size: 15px;
+      cursor: pointer;
+    }
+    .scan-form button:disabled { opacity: .6; cursor: wait; }
+    .error-box { margin-top: 14px; padding: 12px 14px; border-radius: 10px; background: rgba(239,68,68,.12); border: 1px solid rgba(239,68,68,.4); color: #fca5a5; font-size: 14px; display: none; }
+    .loader { margin-top: 18px; display: none; align-items: center; gap: 12px; color: var(--accent); font-size: 14px; }
+    .spinner { width: 18px; height: 18px; border: 2px solid rgba(56,189,248,.25); border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .report { margin-top: 22px; display: none; }
+    .verdict-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .score-ring {
+      width: 84px; height: 84px; border-radius: 50%;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 24px; border: 4px solid var(--accent);
+    }
+    .score-ring span { font-size: 10px; font-weight: 600; color: var(--muted); }
+    .verdict-SAFE { border-color: var(--safe); color: var(--safe); }
+    .verdict-SUSPICIOUS { border-color: var(--warn); color: var(--warn); }
+    .verdict-HIGH_RISK { border-color: var(--danger); color: var(--danger); }
+    .pill { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+    .pill-SAFE { background: rgba(34,197,94,.15); color: #4ade80; }
+    .pill-SUSPICIOUS { background: rgba(245,158,11,.15); color: #fbbf24; }
+    .pill-HIGH_RISK { background: rgba(239,68,68,.15); color: #f87171; }
+    .share-btn { padding: 9px 14px; border-radius: 10px; border: 1px solid #334155; background: var(--surface2); color: #fff; font-size: 13px; cursor: pointer; }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; margin-top: 16px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 18px; }
+    .card h3 { margin: 0 0 12px; font-size: 15px; color: #fff; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+    .kv { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; padding: 5px 0; border-bottom: 1px solid rgba(30,41,59,.5); }
+    .kv:last-child { border-bottom: 0; }
+    .kv .k { color: var(--muted); }
+    .kv .v { color: #fff; text-align: right; word-break: break-all; }
+
+    .finding { padding: 10px 12px; border-radius: 10px; margin-bottom: 8px; border-left: 3px solid var(--accent); background: var(--surface2); font-size: 13px; }
+    .finding.high { border-left-color: var(--danger); }
+    .finding.medium { border-left-color: var(--warn); }
+    .finding.low { border-left-color: #64748b; }
+    .finding.info { border-left-color: var(--safe); }
+    .finding strong { display: block; color: #fff; margin-bottom: 2px; }
+    .finding span { color: var(--muted); word-break: break-word; }
+
+    .hop { font-size: 12px; padding: 8px 10px; background: var(--surface2); border-radius: 8px; margin-bottom: 6px; word-break: break-all; }
+    .recent { margin-top: 24px; }
+    .recent-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 8px; text-decoration: none; color: var(--text); font-size: 13px; }
+    .recent-item:hover { border-color: var(--accent); }
+    code { background: #070b14; padding: 2px 6px; border-radius: 5px; font-size: 12px; color: #7dd3fc; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <a class="brand" href="/">
+        <span>PhishGuard</span>
+        <span class="brand-badge">Link &amp; Backdoor Analyzer</span>
+      </a>
+      <span style="font-size:12px;color:#64748b;">Static &amp; Network URL Scanner</span>
+    </header>
+
+    <div id="ad-top" class="ad-slot">Adsterra Top Banner Slot (Set ADSTERRA_TOP env var)</div>
+
+    <section class="hero">
+      <h1>Inspect Any Suspicious, Phishing or Scam Link</h1>
+      <p class="subtitle">Traces redirects, checks RDAP domain age &amp; SSL, and scans page HTML/JS for credential-stealing forms, Telegram/Discord exfiltration webhooks, obfuscated backdoors, and malware downloads.</p>
+      <form id="scanForm" class="scan-form">
+        <input id="urlInput" type="text" placeholder="Paste suspicious URL (e.g. https://example.com)" required />
+        <button id="scanBtn" type="submit">Analyze Link</button>
+      </form>
+      <div id="errorBox" class="error-box"></div>
+      <div id="loader" class="loader">
+        <div class="spinner"></div>
+        <span>Tracing redirects, checking RDAP/SSL, and scanning HTML/JS for backdoors...</span>
+      </div>
+    </section>
+
+    <section id="reportSection" class="report">
+      <div class="verdict-card">
+        <div style="display:flex;align-items:center;gap:16px;flex:1 1 300px;">
+          <div id="scoreRing" class="score-ring">0<span>RISK</span></div>
+          <div>
+            <span id="verdictPill" class="pill">SAFE</span>
+            <h2 id="reportHost" style="margin:6px 0 4px;font-size:19px;color:#fff;word-break:break-all;"></h2>
+            <div id="reportSummary" style="font-size:13px;color:#94a3b8;"></div>
+            <div id="reportFinalUrl" style="font-size:12px;color:#64748b;margin-top:4px;word-break:break-all;"></div>
+          </div>
+        </div>
+        <button id="shareBtn" class="share-btn" type="button">Copy Report Link</button>
+      </div>
+
+      <div id="ad-mid" class="ad-slot">Adsterra Middle / Native Banner Slot (Set ADSTERRA_MID env var)</div>
+
+      <div class="card" style="margin-top:16px;">
+        <h3>Security Findings &amp; Threat Indicators</h3>
+        <div id="findingsList"></div>
+      </div>
+
+      <div class="grid">
+        <div class="card">
+          <h3>Domain, Age &amp; Hosting</h3>
+          <div id="domainCard"></div>
+        </div>
+        <div class="card">
+          <h3>SSL / TLS &amp; Security Headers</h3>
+          <div id="sslCard"></div>
+        </div>
+      </div>
+
+      <div class="grid">
+        <div class="card">
+          <h3>HTML / JS Backdoor &amp; Exfiltration Scan</h3>
+          <div id="htmlCard"></div>
+        </div>
+        <div class="card">
+          <h3>Redirect Chain</h3>
+          <div id="hopsCard"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="recent">
+      <h3 style="font-size:15px;color:#cbd5e1;margin-bottom:10px;">Recent Public Scans</h3>
+      <div id="recentList"></div>
+    </section>
+
+    <div id="ad-footer" class="ad-slot">Adsterra Footer Banner Slot (Set ADSTERRA_FOOTER env var)</div>
+  </div>
+
+  <script>
+    const form = document.getElementById('scanForm');
+    const urlInput = document.getElementById('urlInput');
+    const scanBtn = document.getElementById('scanBtn');
+    const errorBox = document.getElementById('errorBox');
+    const loader = document.getElementById('loader');
+    const reportSection = document.getElementById('reportSection');
+
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+    }
+
+    function injectAd(elId, html) {
+      if (!html || !html.trim()) return;
+      const el = document.getElementById(elId);
+      el.innerHTML = '';
+      el.classList.add('loaded');
+      const range = document.createRange();
+      const frag = range.createContextualFragment(html);
+      el.appendChild(frag);
+    }
+
+    async function loadAds() {
+      try {
+        const res = await fetch('/api/ads');
+        const ads = await res.json();
+        injectAd('ad-top', ads.top);
+        injectAd('ad-mid', ads.mid);
+        injectAd('ad-footer', ads.footer);
+      } catch {}
+    }
+
+    async function loadRecent() {
+      try {
+        const res = await fetch('/api/recent');
+        const data = await res.json();
+        const box = document.getElementById('recentList');
+        if (!data.items || data.items.length === 0) {
+          box.innerHTML = '<div style="color:#64748b;font-size:13px;">No scans yet. Paste a URL above to run the first scan.</div>';
+          return;
+        }
+        box.innerHTML = data.items.map((item) => `
+          <a class="recent-item" href="/report/${esc(item.reportId)}">
+            <span>${esc(item.hostname)}</span>
+            <span class="pill pill-${esc(item.verdict)}">${esc(item.verdict)} (${esc(item.riskScore)}/100)</span>
+          </a>
+        `).join('');
+      } catch {}
+    }
+
+    function kv(k, v) {
+      return `<div class="kv"><span class="k">${esc(k)}</span><span class="v">${esc(v)}</span></div>`;
+    }
+
+    function renderReport(data) {
+      reportSection.style.display = 'block';
+      const ring = document.getElementById('scoreRing');
+      ring.className = `score-ring verdict-${data.verdict}`;
+      ring.innerHTML = `${esc(data.riskScore)}<span>RISK</span>`;
+
+      const pill = document.getElementById('verdictPill');
+      pill.className = `pill pill-${data.verdict}`;
+      pill.textContent = data.verdict.replace('_', ' ');
+
+      document.getElementById('reportHost').textContent = data.hostname;
+      document.getElementById('reportSummary').textContent = data.summary;
+      document.getElementById('reportFinalUrl').textContent = 'Final URL: ' + data.finalUrl;
+
+      const shareBtn = document.getElementById('shareBtn');
+      shareBtn.onclick = () => {
+        const link = location.origin + '/report/' + data.reportId;
+        navigator.clipboard?.writeText(link);
+        shareBtn.textContent = 'Copied!';
+        setTimeout(() => { shareBtn.textContent = 'Copy Report Link'; }, 1800);
+      };
+
+      document.getElementById('findingsList').innerHTML = (data.findings || []).map((f) => `
+        <div class="finding ${esc(f.severity)}">
+          <strong>[${esc(f.severity.toUpperCase())] ${esc(f.title)}</strong>
+          <span>${esc(f.detail)}</span>
+        </div>
+      `).join('');
+
+      const rdap = data.rdap || {};
+      const ip = data.ipInfo || {};
+      const dns = data.dnsInfo || {};
+      document.getElementById('domainCard').innerHTML = [
+        kv('Registrable Domain', data.registrableDomain),
+        kv('Domain Age', rdap.ageDays != null ? `${rdap.ageDays} days` : 'Unknown'),
+        kv('Registrar', rdap.registrar || 'Unknown'),
+        kv('IP Address', (dns.a && dns.a[0]) || (data.hops?.[0]?.ip) || 'Unknown'),
+        kv('Country / ISP', ip.country ? `${ip.country} (${ip.isp || '-'})` : 'Unknown'),
+        kv('SPF Record', dns.hasSpf ? 'Present' : 'Missing')
+      ].join('');
+
+      const ssl = data.ssl || {};
+      const hdr = data.securityHeaders || {};
+      document.getElementById('sslCard').innerHTML = [
+        kv('HTTPS / TLS', ssl.present ? (ssl.authorized ? 'Valid' : 'Untrusted') : (ssl.error || 'None')),
+        kv('Issuer', ssl.issuer || 'N/A'),
+        kv('Days Remaining', ssl.daysRemaining != null ? `${ssl.daysRemaining} days` : 'N/A'),
+        kv('HSTS', hdr.hsts ? 'Yes' : 'No'),
+        kv('CSP', hdr.csp ? 'Yes' : 'No'),
+        kv('X-Frame-Options', hdr.xFrameOptions ? 'Yes' : 'No')
+      ].join('');
+
+      const h = data.htmlAnalysis || {};
+      document.getElementById('htmlCard').innerHTML = [
+        kv('Page Title', h.title || 'None'),
+        kv('Password / OTP Inputs', (h.hasPasswordInput || h.hasCardOrOtpInput) ? 'Detected' : 'None'),
+        kv('Forms Found', String((h.forms || []).length)),
+        kv('Telegram/Discord Webhooks', (h.exfiltrationEndpoints || []).length ? h.exfiltrationEndpoints.join(', ') : 'None'),
+        kv('Obfuscated JS Signals', (h.obfuscationSignals || []).length ? h.obfuscationSignals.join(', ') : 'None'),
+        kv('Hidden Iframes', String(h.hiddenIframes || 0)),
+        kv('Executable Downloads', (h.suspiciousDownloads || []).length ? h.suspiciousDownloads.join(', ') : 'None'),
+        kv('3rd-Party Scripts', String((h.externalScripts || []).length))
+      ].join('');
+
+      document.getElementById('hopsCard').innerHTML = (data.hops || []).map((hop) => `
+        <div class="hop">
+          <b>#${esc(hop.step)}</b> [${esc(hop.status)}] <code>${esc(hop.ip || '?')}</code><br/>
+          ${esc(hop.url)}
+        </div>
+      `).join('');
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      errorBox.style.display = 'none';
+      loader.style.display = 'flex';
+      scanBtn.disabled = true;
+      try {
+        const res = await fetch('/api/scan', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url: urlInput.value.trim() })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Scan failed');
+        history.pushState({}, '', '/report/' + data.reportId);
+        renderReport(data);
+        loadRecent();
+      } catch (err) {
+        errorBox.textContent = err.message;
+        errorBox.style.display = 'block';
+      } finally {
+        loader.style.display = 'none';
+        scanBtn.disabled = false;
+      }
+    });
+
+    (async () => {
+      loadAds();
+      loadRecent();
+      const match = location.pathname.match(/^\/report\/([A-Za-z0-9_-]+)$/);
+      if (match) {
+        loader.style.display = 'flex';
+        try {
+          const res = await fetch('/api/report/' + encodeURIComponent(match[1]));
+          const data = await res.json();
+          if (res.ok) {
+            urlInput.value = data.inputUrl || '';
+            renderReport(data);
+          } else {
+            errorBox.textContent = data.error || 'Report not found';
+            errorBox.style.display = 'block';
+          }
+        } catch {}
+        loader.style.display = 'none';
+      }
+    })();
+  </script>
+</body>
+  </html>
