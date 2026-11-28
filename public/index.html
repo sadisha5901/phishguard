@@ -192,13 +192,18 @@
 
       <div class="grid">
         <div class="card">
-          <h3>HTML / JS Backdoor &amp; Exfiltration Scan</h3>
+          <h3>HTML / JS / CSS Deep Backdoor Scan</h3>
           <div id="htmlCard"></div>
         </div>
         <div class="card">
           <h3>Redirect Chain</h3>
           <div id="hopsCard"></div>
         </div>
+      </div>
+
+      <div class="card" style="margin-top:16px;">
+        <h3>Inspected Assets (HTML, External JS &amp; CSS Files)</h3>
+        <div id="assetsCard"></div>
       </div>
     </section>
 
@@ -288,7 +293,7 @@
 
       document.getElementById('findingsList').innerHTML = (data.findings || []).map((f) => `
         <div class="finding ${esc(f.severity)}">
-          <strong>[${esc(f.severity.toUpperCase())}] ${esc(f.title)}</strong>
+          <strong>[${esc(f.severity.toUpperCase())] ${esc(f.title)}</strong>
           <span>${esc(f.detail)}</span>
         </div>
       `).join('');
@@ -334,6 +339,21 @@
           ${esc(hop.url)}
         </div>
       `).join('');
+
+      const assets = h.deepAssets || [];
+      document.getElementById('assetsCard').innerHTML = assets.length
+        ? assets.map((a) => {
+            const kb = a.sizeBytes ? `${(a.sizeBytes / 1024).toFixed(1)} KB` : '0 KB';
+            const hitCount = (a.hits || []).length;
+            const badge = hitCount > 0
+              ? `<span class="pill pill-HIGH_RISK">${hitCount} flag(s)</span>`
+              : `<span class="pill pill-SAFE">Clean</span>`;
+            const snippets = (a.hits || []).map((hit) =>
+              `<div style="margin-top:4px;color:#fca5a5;">&bull; <b>${esc(hit.name)}</b>: <code>${esc(hit.snippet)}</code></div>`
+            ).join('');
+            return `<div class="hop"><b>[${esc(a.type)}]</b> ${badge} <code>${esc(kb)}</code><br/>${esc(a.url)}${snippets}</div>`;
+          }).join('')
+        : '<div style="color:#64748b;font-size:13px;">No external JS/CSS assets recorded.</div>';
     }
 
     form.addEventListener('submit', async (e) => {
@@ -383,4 +403,4 @@
     })();
   </script>
 </body>
-  </html>
+</html>
